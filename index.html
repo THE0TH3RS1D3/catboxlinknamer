@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Catbox Link Renamer</title>
+    <style>
+        body { font-family: sans-serif; max-width: 600px; margin: 2rem auto; padding: 1rem; }
+        .form-group { margin-bottom: 1rem; }
+        label { display: block; margin-bottom: 0.5rem; font-weight: bold; }
+        input[type="text"], select { width: 100%; padding: 0.5rem; box-sizing: border-box; }
+        button { padding: 0.7rem 1.5rem; background-color: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        button:hover { background-color: #0056b3; }
+        #result { margin-top: 1.5rem; padding: 1rem; background-color: #f8f9fa; border-radius: 4px; display: none; }
+        #result input { width: 100%; padding: 0.5rem; margin-top: 0.5rem; box-sizing: border-box; }
+        .note { font-size: 0.9em; color: #6c757d; margin-top: 1rem; }
+        .preview { font-size: 0.9em; color: #28a745; margin-top: 0.3rem; min-height: 1.2em; }
+    </style>
+</head>
+<body>
+    <h1>Catbox Link Renamer</h1>
+    <p>Enter a Catbox/Litterbox URL and your desired filename to generate a shareable download link.</p>
+
+    <div class="form-group">
+        <label for="catboxUrl">Catbox URL:</label>
+        <input type="text" id="catboxUrl" placeholder="https://litter.catbox.moe/randomfilename.zip" oninput="updatePreview()">
+    </div>
+
+    <div class="form-group">
+        <label for="extensionMode">Extension handling:</label>
+        <select id="extensionMode" onchange="toggleMode()">
+            <option value="keep">Keep extension from Catbox URL</option>
+            <option value="custom">Rename with my own extension</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label for="fileName" id="fileLabel">Desired base filename:</label>
+        <input type="text" id="fileName" placeholder="test" oninput="updatePreview()">
+        <div class="preview" id="preview"></div>
+    </div>
+
+    <button onclick="generateLink()">Generate Link</button>
+
+    <div id="result">
+        <p><strong>Your Shareable Link:</strong></p>
+        <input type="text" id="shareableLink" readonly onclick="this.select()">
+        <p class="note">Click the link above to select and copy it.</p>
+    </div>
+
+    <script>
+        // ⚠️ Replace this with your actual Cloudflare Worker URL
+        const WORKER_URL = 'https://catboxfilenamer-super-fire-d596.mdrthelight.workers.dev/';
+
+        // Extracts the extension (including the dot) from the last path segment of a URL
+        function getExtensionFromUrl(url) {
+            try {
+                const pathname = new URL(url).pathname;
+                const lastSegment = pathname.split('/').pop();
+                const dotIndex = lastSegment.lastIndexOf('.');
+                if (dotIndex > 0 && dotIndex < lastSegment.length - 1) {
+                    return lastSegment.substring(dotIndex);
+                }
+            } catch (e) {
+                // Invalid URL — return nothing
+            }
+            return '';
+        }
+
+        function toggleMode() {
+            const mode = document.getElementById('extensionMode').value;
+            const label = document.getElementById('fileLabel');
+            const input = document.getElementById('fileName');
+
+            if (mode === 'keep') {
+                label.textContent = 'Desired base filename (without extension):';
+                input.placeholder = 'test';
+            } else {
+                label.textContent = 'Desired filename (include extension):';
+                input.placeholder = 'test.zip';
+            }
+            updatePreview();
+        }
+
+        function updatePreview() {
+            const mode = document.getElementById('extensionMode').value;
+            const catboxUrl = document.getElementById('catboxUrl').value.trim();
+            const fileName = document.getElementById('fileName').value.trim();
+            const preview = document.getElementById('preview');
+
+            if (!fileName) {
+                preview.textContent = '';
+                return;
+            }
+
+            if (mode === 'keep') {
+                const ext = getExtensionFromUrl(catboxUrl);
+                if (ext) {
+                    preview.textContent = 'Final filename: ' + fileName + ext;
+                } else {
+                    preview.textContent = 'Could not detect an extension from the Catbox URL.';
+                }
+            } else {
+                preview.textContent = 'Final filename: ' + fileName;
+            }
+        }
+
+        function generateLink() {
+            const catboxUrl = document.getElementById('catboxUrl').value.trim();
+            const fileName = document.getElementById('fileName').value.trim();
+            const mode = document.getElementById('extensionMode').value;
+
+            if (!catboxUrl || !fileName) {
+                alert('Please enter both a Catbox URL and a filename.');
+                return;
+            }
+
+            let finalFileName = fileName;
+
+            if (mode === 'keep') {
+                const ext = getExtensionFromUrl(catboxUrl);
+                if (!ext) {
+                    alert('Could not detect a file extension from the Catbox URL. Please switch to "Rename with my own extension" and enter the full filename including the extension.');
+                    return;
+                }
+                finalFileName = fileName + ext;
+            }
+
+            const encodedUrl = encodeURIComponent(catboxUrl);
+            const encodedFileName = encodeURIComponent(finalFileName);
+            const shareableLink = WORKER_URL + '?url=' + encodedUrl + '&filename=' + encodedFileName;
+
+            document.getElementById('shareableLink').value = shareableLink;
+            document.getElementById('result').style.display = 'block';
+        }
+    </script>
+</body>
+</html>

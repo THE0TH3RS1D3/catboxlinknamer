@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Catbox Link Renamer</title>
+    <style>
+        body { font-family: sans-serif; max-width: 600px; margin: 2rem auto; padding: 1rem; }
+        .form-group { margin-bottom: 1rem; }
+        label { display: block; margin-bottom: 0.5rem; font-weight: bold; }
+        input[type="text"] { width: 100%; padding: 0.5rem; box-sizing: border-box; }
+        button { padding: 0.7rem 1.5rem; background-color: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        button:hover { background-color: #0056b3; }
+        #result { margin-top: 1.5rem; padding: 1rem; background-color: #f8f9fa; border-radius: 4px; display: none; }
+        #result input { width: 100%; padding: 0.5rem; margin-top: 0.5rem; box-sizing: border-box; }
+        .note { font-size: 0.9em; color: #6c757d; margin-top: 1rem; }
+    </style>
+</head>
+<body>
+    <h1>Catbox Link Renamer</h1>
+    <p>Enter a Catbox/Litterbox URL and your desired filename to generate a shareable download link.</p>
+
+    <div class="form-group">
+        <label for="catboxUrl">Catbox URL:</label>
+        <input type="text" id="catboxUrl" placeholder="https://litter.catbox.moe/qg77w7q51eh4elt9.zip">
+    </div>
+    <div class="form-group">
+        <label for="fileName">Desired Filename (include extension):</label>
+        <input type="text" id="fileName" placeholder="test.zip">
+    </div>
+    <button onclick="generateLink()">Generate Link</button>
+
+    <div id="result">
+        <p><strong>Your Shareable Link:</strong></p>
+        <input type="text" id="shareableLink" readonly onclick="this.select()">
+        <p class="note">Click the link above to select and copy it.</p>
+    </div>
+
+    <script>
+        // ⚠️ IMPORTANT: Replace this with your actual Cloudflare Worker URL from Part 1
+        const WORKER_URL = 'https://catbox-renamer-worker.YOUR_SUBDOMAIN.workers.dev';
+
+        function generateLink() {
+            const catboxUrl = document.getElementById('catboxUrl').value.trim();
+            const fileName = document.getElementById('fileName').value.trim();
+
+            if (!catboxUrl || !fileName) {
+                alert('Please enter both a Catbox URL and a desired filename.');
+                return;
+            }
+
+            // Encode the parameters to handle special characters in URLs and filenames
+            const encodedUrl = encodeURIComponent(catboxUrl);
+            const encodedFileName = encodeURIComponent(fileName);
+
+            // Construct the final shareable link
+            const shareableLink = `${WORKER_URL}?url=${encodedUrl}&filename=${encodedFileName}`;
+
+            const resultDiv = document.getElementById('result');
+            const linkInput = document.getElementById('shareableLink');
+            linkInput.value = shareableLink;
+            resultDiv.style.display = 'block';
+        }
+    </script>
+</body>
+</html>

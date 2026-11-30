@@ -47,7 +47,19 @@
         <input type="text" id="shareableLink" readonly onclick="this.select()">
         <p class="note">Click the link above to select and copy it.</p>
     </div>
-
+    <!-- Shortlink Section -->
+    <div id="shortlink-section" style="margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid #ddd;">
+      <h2>Create a Shortlink</h2>
+      <p>Generate a short, shareable link for your renamer link.</p>
+      <button onclick="createShortlink()" id="shortlinkBtn" style="padding: 0.7rem 1.5rem; background-color: #28a745; color: white; border: none; border-radius: 4px; cursor: pointer;">
+         Create Shortlink
+     </button>
+     <div id="shortlink-result" style="margin-top: 1rem; display: none;">
+         <p><strong>Your Shortlink:</strong></p>
+         <input type="text" id="shortlinkUrl" readonly onclick="this.select()" style="width: 100%; padding: 0.5rem; box-sizing: border-box; background-color: #e9ecef;">
+         <p class="note">Click the link above to select and copy it.</p>
+     </div>
+</div>
     <script>
         // ⚠️ Replace this with your actual Cloudflare Worker URL
         const WORKER_URL = 'https://catboxfilenamer-super-fire-d596.mdrthelight.workers.dev/';
@@ -133,6 +145,48 @@
             document.getElementById('shareableLink').value = shareableLink;
             document.getElementById('result').style.display = 'block';
         }
+        // ⚠️ Add this constant and replace with your Shortener Worker URL
+const SHORTENER_WORKER_URL = 'https://catshort.mdrthelight.workers.dev/';
+
+// ... (keep your existing functions) ...
+
+async function createShortlink() {
+    const shareableLinkInput = document.getElementById('shareableLink');
+    const longUrl = shareableLinkInput.value.trim();
+    const btn = document.getElementById('shortlinkBtn');
+    const resultDiv = document.getElementById('shortlink-result');
+    const shortUrlInput = document.getElementById('shortlinkUrl');
+
+    if (!longUrl) {
+        alert('Please generate a shareable link first.');
+        return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'Creating...';
+
+    try {
+        const response = await fetch(SHORTENER_WORKER_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ longUrl: longUrl })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || 'Failed to create shortlink');
+        }
+
+        shortUrlInput.value = data.shortUrl;
+        resultDiv.style.display = 'block';
+    } catch (error) {
+        alert('Error: ' + error.message);
+    } finally {
+        btn.disabled = false;
+        btn.textContent = 'Create Shortlink';
+    }
+}
     </script>
 </body>
 </html>
